@@ -3,7 +3,7 @@ import { mapCarRow } from '../utils/databaseRows.js';
 import { VALID_TIME_SLOTS } from '../utils/validators.js';
 
 const PUBLIC_STATUS = "lower(status) IN ('available','pending test drive','reserved','sold')";
-const SORT = Object.freeze({ price: 'price', year: 'year', make: 'make', model: 'model', createdAt: 'created_at' });
+const SORT = Object.freeze({ price: 'price', year: 'year', mileage: 'mileage', make: 'make', model: 'model', createdAt: 'created_at' });
 const num = value => Number(value ?? 0);
 const bad = message => Object.assign(new Error(message), { code: 'INVALID_QUERY' });
 const integer = (value, min, max, label) => {
@@ -38,10 +38,15 @@ export function createAnalyticsRepository(database = db) {
     for (const [field,column] of [['make',unknownMake],['model','model']]) {
       if (params[field] !== undefined) where.push(`strpos(lower(COALESCE(${column},'')),lower(${bind(words(params[field],field))})) > 0`);
     }
-    for (const [field,column] of [['condition','condition'],['transmission','transmission'],['fuelType','fuel_type']]) {
+    for (const [field,column] of [['condition','condition'],['transmission','transmission'],['fuelType','fuel_type'],['type','type'],['category','category']]) {
       if (params[field] !== undefined) where.push(`lower(${column})=lower(${bind(words(params[field],field))})`);
     }
     if (params.year !== undefined) where.push(`year=${bind(integer(params.year,1886,9999,'year'))}`);
+    const minMileage = params.minMileage === undefined ? null : integer(params.minMileage, 0, 10000000, 'minMileage');
+    const maxMileage = params.maxMileage === undefined ? null : integer(params.maxMileage, 0, 10000000, 'maxMileage');
+    if (minMileage !== null && maxMileage !== null && minMileage > maxMileage) throw bad('minMileage exceeds maxMileage.');
+    if (minMileage !== null) where.push(`mileage >= ${bind(minMileage)}`);
+    if (maxMileage !== null) where.push(`mileage <= ${bind(maxMileage)}`);
     const min = params.minPrice === undefined ? null : money(params.minPrice,'minPrice');
     const max = params.maxPrice === undefined ? null : money(params.maxPrice,'maxPrice');
     if (min !== null && max !== null && min > max) throw bad('minPrice exceeds maxPrice.');

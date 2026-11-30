@@ -1,5 +1,6 @@
 import {
   getAllCars,
+  searchCars,
   getCarById,
   createCar,
   updateCar,
@@ -32,22 +33,26 @@ function parseCarId(value) {
 
 export async function fetchCars(req, res) {
   try {
-    const cars = await getAllCars();
-
+    const { cars, total, limit, offset } = await searchCars(req.query);
     return res.status(200).json({
       success: true,
       count: cars.length,
       cars,
+      meta: {
+        total,
+        limit,
+        offset,
+        returned: cars.length,
+        totalPages: Math.ceil(total / limit),
+        page: Math.floor(offset / limit) + 1,
+      },
     });
   } catch (error) {
+    if (error.code === "INVALID_QUERY") {
+      return sendError(res, 400, "INVALID_CAR_QUERY", error.message);
+    }
     console.error("Fetch cars failed:", error.code || "DB_FAILURE");
-
-    return sendError(
-      res,
-      500,
-      "FETCH_CARS_FAILED",
-      "Unable to load vehicle inventory.",
-    );
+    return sendError(res, 500, "FETCH_CARS_FAILED", "Unable to load vehicle inventory.");
   }
 }
 

@@ -5,6 +5,7 @@ import db from './db.js';
 export const REQUIRED_INDEXES = Object.freeze([
   'users_email_lower_unique_idx','cars_vin_unique_idx','cars_make_model_idx',
   'idx_cars_make','idx_cars_model','idx_cars_price','cars_year_idx',
+  'cars_mileage_idx','cars_fuel_type_idx','cars_transmission_idx',
   'bookings_car_date_index','bookings_date_status_idx','uniq_booking',
   'exchange_rate_latest_snapshot','exchange_rate_expiry_lookup',
   'vehicle_spotlights_score_idx','vehicle_spotlights_unread_idx',

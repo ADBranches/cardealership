@@ -1,6 +1,7 @@
 import db from "../config/db.js";
 import { mapCarRow } from "../utils/databaseRows.js";
 import { canEditInventoryStatus } from "../utils/adminReviewPolicy.js";
+import { analyticsRepository } from "../repositories/analyticsRepository.js";
 
 // GET ALL CARS
 
@@ -47,6 +48,36 @@ export const getAllCars = async () => {
     ...mapCarRow(car),
     images: parseImages(car.images),
   }));
+};
+
+// TSK-030: reusable paginated public inventory search. No raw SQL identifiers
+// are accepted from request parameters: analyticsRepository validates values,
+// sort columns and direction before constructing its parameterized SQL.
+export const searchCars = async (params = {}, { repository = analyticsRepository, database = db } = {}) => {
+  const normalized = {
+    ...params,
+    sortBy: params.sortBy ?? 'createdAt',
+    sortOrder: params.sortOrder ?? 'desc',
+  };
+  const { data, total, limit, offset } = await repository.searchInventory(normalized);
+  const ids = data.map(car => Number(car.id));
+  if (!ids.length) return { cars: [], total, limit, offset };
+  // The page is selected by the single query in searchInventory; only those
+  // IDs are hydrated, preventing an unbounded image aggregation.
+  const result = await database.query(`
+    SELECT c.*, cs.power, cs.engine, cs.drive,
+      COALESCE((SELECT jsonb_agg(jsonb_build_object(
+        'id', ci.id, 'url', ci.image_url, 'type', ci.image_type
+      ) ORDER BY ci.id) FROM car_images ci WHERE ci.car_id = c.id), '[]'::jsonb) AS images,
+      (SELECT ci.image_url FROM car_images ci WHERE ci.car_id = c.id
+       AND ci.image_type = 'primary' ORDER BY ci.id ASC LIMIT 1) AS primary_image
+    FROM cars c LEFT JOIN car_specs cs ON cs.car_id = c.id
+    WHERE c.id = ANY($1::integer[])
+  `, [ids]);
+  const byId = new Map(result.rows.map(row => [Number(row.id), {
+    ...mapCarRow(row), images: parseImages(row.images),
+  }]));
+  return { cars: ids.map(id => byId.get(id)).filter(Boolean), total, limit, offset };
 };
 
 // GET SINGLE CAR

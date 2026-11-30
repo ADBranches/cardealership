@@ -56,6 +56,9 @@ CREATE INDEX IF NOT EXISTS idx_cars_model ON public.cars (model);
 CREATE INDEX IF NOT EXISTS idx_cars_price ON public.cars (price);
 CREATE INDEX IF NOT EXISTS cars_created_at_index ON public.cars (created_at DESC);
 CREATE INDEX IF NOT EXISTS cars_year_idx ON public.cars (year);
+CREATE INDEX IF NOT EXISTS cars_mileage_idx ON public.cars (mileage);
+CREATE INDEX IF NOT EXISTS cars_fuel_type_idx ON public.cars (lower(fuel_type));
+CREATE INDEX IF NOT EXISTS cars_transmission_idx ON public.cars (lower(transmission));
 
 -- Durable spotlight state; one current alert per vehicle, not an in-memory list.
 CREATE TABLE IF NOT EXISTS public.vehicle_spotlights (
