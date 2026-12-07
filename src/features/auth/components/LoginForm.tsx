@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { login } from "../services";
-import { getSafeRedirectPath } from "../../../app/components/auth/routeAccess";
+import { useAuth } from "../hooks";
+import { getAuthenticatedLandingPath, getSafeRedirectPath } from "../../../app/components/auth/routeAccess";
 
 export function LoginForm() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirect = getSafeRedirectPath(searchParams.get("redirect"), "/");
+  const { login: acceptAuthenticatedSession } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -24,7 +25,12 @@ export function LoginForm() {
     setMessage("");
     const result = await login({ email, password });
     setMessage(result.message);
-    if (result.success) navigate(redirect);
+    if (result.success && result.session) {
+      // Persisted storage alone does not update the React authentication provider.
+      acceptAuthenticatedSession(result.session);
+      const destination = getAuthenticatedLandingPath(result.session.user.role);
+      navigate(getSafeRedirectPath(searchParams.get("redirect"), destination), { replace: true });
+    }
     setSubmitting(false);
   };
 

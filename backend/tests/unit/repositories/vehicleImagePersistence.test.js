@@ -24,11 +24,12 @@ test("canonical image repository saves URL and image type using PostgreSQL", asy
   let captured;
   const repository = createCarImageRepository({ async query(sql, values) {
     captured = { sql, values };
-    return { rows: [{ id: 1, car_id: values[0], image_url: values[1], image_type: values[2] }] };
+    return { rows: [{ id: 1, car_id: values[0], image_url: values[1], image_type: values[2], display_order: values[3] }] };
   } });
   const image = await repository.create({ carId: 7, url: "https://example.invalid/car.jpg", displayOrder: 1 });
   assert.match(captured.sql, /INSERT INTO car_images/);
-  assert.deepEqual(captured.values, [7, "https://example.invalid/car.jpg", "general"]);
+  assert.deepEqual(captured.values, [7, "https://example.invalid/car.jpg", "general", 1]);
+  assert.equal(image.displayOrder, 1);
   assert.equal(image.carId, 7);
   await assert.rejects(repository.create({ carId: 0, url: "invalid" }), TypeError);
 });

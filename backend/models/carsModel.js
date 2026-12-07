@@ -26,8 +26,8 @@ export const getAllCars = async () => {
         SELECT jsonb_agg(jsonb_build_object(
           'id', ci.id,
           'url', ci.image_url,
-          'type', ci.image_type
-        ) ORDER BY ci.id)
+          'type', ci.image_type, 'displayOrder', ci.display_order
+        ) ORDER BY ci.display_order ASC NULLS LAST, ci.id ASC)
         FROM car_images ci
         WHERE ci.car_id = c.id
       ), '[]'::jsonb) AS images,
@@ -67,8 +67,8 @@ export const searchCars = async (params = {}, { repository = analyticsRepository
   const result = await database.query(`
     SELECT c.*, cs.power, cs.engine, cs.drive,
       COALESCE((SELECT jsonb_agg(jsonb_build_object(
-        'id', ci.id, 'url', ci.image_url, 'type', ci.image_type
-      ) ORDER BY ci.id) FROM car_images ci WHERE ci.car_id = c.id), '[]'::jsonb) AS images,
+        'id', ci.id, 'url', ci.image_url, 'type', ci.image_type, 'displayOrder', ci.display_order
+      ) ORDER BY ci.display_order ASC NULLS LAST, ci.id ASC) FROM car_images ci WHERE ci.car_id = c.id), '[]'::jsonb) AS images,
       (SELECT ci.image_url FROM car_images ci WHERE ci.car_id = c.id
        AND ci.image_type = 'primary' ORDER BY ci.id ASC LIMIT 1) AS primary_image
     FROM cars c LEFT JOIN car_specs cs ON cs.car_id = c.id
@@ -95,10 +95,10 @@ export const getCarById = async (id, database = db) => {
   `, [id]);
 
   const images = await database.query(`
-    SELECT id, image_url, image_type
+    SELECT id, image_url, image_type, display_order
     FROM car_images
     WHERE car_id = $1
-    ORDER BY id ASC;
+    ORDER BY display_order ASC NULLS LAST, id ASC;
   `, [id]);
 
   return {
@@ -368,18 +368,19 @@ export const deleteCar = async (id) => {
 
 // SAVE CAR IMAGE
 
-export const saveCarImage = async (carId, imageUrl, imageType = "general", database = db) => {
+export const saveCarImage = async (carId, imageUrl, imageType = "general", database = db, displayOrder = null) => {
   const query = `
     INSERT INTO car_images (
       car_id,
       image_url,
-      image_type
+      image_type,
+      display_order
     )
-    VALUES ($1, $2, $3)
-    RETURNING id, car_id, image_url, image_type;
+    VALUES ($1, $2, $3, $4)
+    RETURNING id, car_id, image_url, image_type, display_order;
   `;
 
-  const result = await database.query(query, [carId, imageUrl, imageType]);
+  const result = await database.query(query, [carId, imageUrl, imageType, displayOrder]);
 
   return result.rows[0];
 };

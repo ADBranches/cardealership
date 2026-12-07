@@ -20,8 +20,8 @@ export const listAdminCars = async (req, res) => {
     const result = await db.query(`
       SELECT c.*, cs.power, cs.engine, cs.drive,
         (SELECT ci.image_url FROM car_images ci WHERE ci.car_id=c.id
-         ORDER BY (ci.image_type='primary') DESC, ci.id ASC LIMIT 1) AS primary_image,
-        COALESCE((SELECT jsonb_agg(jsonb_build_object('id', ci.id, 'url', ci.image_url, 'type', ci.image_type) ORDER BY ci.id)
+         ORDER BY (ci.image_type='primary') DESC, ci.display_order ASC NULLS LAST, ci.id ASC LIMIT 1) AS primary_image,
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('id', ci.id, 'url', ci.image_url, 'type', ci.image_type, 'displayOrder', ci.display_order) ORDER BY ci.display_order ASC NULLS LAST, ci.id ASC)
           FROM car_images ci WHERE ci.car_id=c.id), '[]'::jsonb) AS images,
         COUNT(*) OVER() AS total_records
       FROM cars c LEFT JOIN car_specs cs ON cs.car_id=c.id

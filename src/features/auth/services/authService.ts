@@ -71,6 +71,7 @@ export async function restoreStoredSession(
 export async function login(credentials: LoginCredentials): Promise<{
   success: boolean;
   message: string;
+  session?: AuthSession;
 }> {
   try {
     const response = await fetch(buildApiUrl("/api/auth/login"), {
@@ -128,6 +129,7 @@ export async function login(credentials: LoginCredentials): Promise<{
     return {
       success: true,
       message: data.message ?? "Login successful.",
+      session,
     };
   } catch (error) {
     return {

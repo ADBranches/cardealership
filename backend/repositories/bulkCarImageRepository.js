@@ -39,6 +39,7 @@ export const createCarImageRepository = (database) => Object.freeze({
       url,
       imageType,
       database,
+      displayOrder,
     );
 
     return Object.freeze({
@@ -46,6 +47,7 @@ export const createCarImageRepository = (database) => Object.freeze({
       carId: image.car_id,
       url: image.image_url,
       imageType: image.image_type,
+      displayOrder: image.display_order,
     });
   },
 });
