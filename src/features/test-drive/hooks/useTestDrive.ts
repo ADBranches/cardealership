@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/features/auth/hooks";
 import { submitTestDriveBooking } from "../services";
+import { TestDriveBookingError } from "../services/testDriveService";
 import type { TestDriveBookingPayload, TestDriveVehicleOption } from "../types";
 import { useBookingAvailability } from "./useBookingAvailability";
 import { canSubmitWithAvailability, shouldClearSelectedTime } from "../utils/availabilitySelection";
@@ -12,7 +13,8 @@ function getTodayDateInputValue() {
 
 export function useTestDrive(vehicles: TestDriveVehicleOption[]) {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+  const { isAuthenticated, accessToken } = useAuth();
   const today = useMemo(() => getTodayDateInputValue(), []);
   const [selectedVehicleId, setSelectedVehicleId] = useState(vehicles[0]?.id?.toString() ?? "");
   const [date, setDate] = useState(today);
@@ -23,7 +25,8 @@ export function useTestDrive(vehicles: TestDriveVehicleOption[]) {
   const [authMessage, setAuthMessage] = useState("");
   const [success, setSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const availability = useBookingAvailability(selectedVehicleId, date);
+  const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
+  const availability = useBookingAvailability(selectedVehicleId, date, availabilityRefresh);
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id.toString() === selectedVehicleId);
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export function useTestDrive(vehicles: TestDriveVehicleOption[]) {
 
     if (!isAuthenticated) {
       setAuthMessage("Please sign in first so we can reserve your test drive securely.");
-      setTimeout(() => navigate(`/login?redirect=${encodeURIComponent("/#test-drive")}`), 1200);
+      navigate(`/login?redirect=${encodeURIComponent(location.pathname + "#test-drive")}`);
       return;
     }
 
@@ -91,11 +94,17 @@ export function useTestDrive(vehicles: TestDriveVehicleOption[]) {
 
     try {
       setSubmitting(true);
-      await submitTestDriveBooking(bookingPayload);
+      await submitTestDriveBooking(bookingPayload, accessToken ?? "");
       setSuccess(true);
       setNotes("");
-    } catch {
-      setError("Unable to submit your test drive request. Please try again.");
+    } catch (failure) {
+      if (failure instanceof TestDriveBookingError) {
+        setError(failure.message);
+        if (failure.code === "SLOT_TAKEN") { setTime(""); setAvailabilityRefresh((value) => value + 1); }
+        if (failure.code === "AUTH_REQUIRED") setAuthMessage("Please sign in to continue your booking.");
+      } else {
+        setError("The booking request could not be completed. Please check availability and try again.");
+      }
     } finally {
       setSubmitting(false);
     }

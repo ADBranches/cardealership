@@ -9,8 +9,6 @@ export const LISTING_ACCEPTED_IMAGE_TYPES = [
   "image/jpeg",
   "image/png",
   "image/webp",
-  "image/heic",
-  "image/heif",
 ] as const;
 
 export type AcceptedListingImageType =
@@ -87,7 +85,7 @@ export function validateImageSelection(
       rejected.push({
         code: "INVALID_IMAGE_TYPE",
         fileName: file.name,
-        message: "Choose a JPEG, PNG, WebP, HEIC, or HEIF image.",
+        message: "Choose a JPEG, PNG, or WebP image.",
       });
       continue;
     }
@@ -146,9 +144,7 @@ export function normalizeSelectedImageOrder(
   return images.map((image, index) => ({
     ...image,
     order: index,
-    imageType:
-      index === 0 && image.imageType === "general"
-        ? "primary"
-        : image.imageType,
+    // Backend bulk uploader stores the first image as primary and the rest as gallery.
+    imageType: index === 0 ? "primary" : "general",
   }));
 }

@@ -19,6 +19,7 @@ router.put('/bookings/:id/status', adminController.updateBookingStatus);
 router.put('/bookings/bulk', adminController.bulkUpdateBookings);
 
 // Car listing management
+router.get('/cars', adminController.listAdminCars);
 router.put('/cars/:id/approve', adminController.approveCar);
 router.put('/cars/:id/reject', adminController.rejectCar);
 router.put('/cars/:id', adminController.updateCar);

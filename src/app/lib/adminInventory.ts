@@ -2,7 +2,10 @@ export type VehicleStatus =
   | "Available"
   | "Pending Test Drive"
   | "Reserved"
-  | "Sold";
+  | "Sold"
+  | "Pending"
+  | "Rejected"
+  | "Unknown";
 
 export const VEHICLE_STATUSES: VehicleStatus[] = [
   "Available",

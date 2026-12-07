@@ -1,4 +1,4 @@
-import { useCallback, useReducer } from "react";
+import { useCallback, useEffect, useReducer } from "react";
 import type {
   ListingDraft,
   ListingFieldErrors,
@@ -16,12 +16,22 @@ import {
   validateListingWizardStep,
 } from "../validation/listingWizardValidation";
 
+const DRAFT_STORAGE = "panda-listing-wizard-draft-v1";
+
 export function useListingWizard() {
-  const [state, dispatch] = useReducer(
-    listingWizardReducer,
-    undefined,
-    createInitialListingWizardState,
-  );
+  const [state, dispatch] = useReducer(listingWizardReducer, undefined, () => {
+    const initial = createInitialListingWizardState();
+    try {
+      const saved = sessionStorage.getItem(DRAFT_STORAGE);
+      if (!saved) return initial;
+      const fields = JSON.parse(saved) as Record<string, unknown>;
+      if (!fields || typeof fields !== "object" || Object.keys(initial.draft).some((key) => typeof fields[key] !== "string")) return initial;
+      return { ...initial, draft: { ...initial.draft, ...fields } };
+    } catch { return initial; }
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem(DRAFT_STORAGE, JSON.stringify(state.draft)); } catch { /* Storage may be unavailable. */ }
+  }, [state.draft]);
 
   const updateField = useCallback(
     <Field extends keyof ListingDraft>(
@@ -106,6 +116,7 @@ export function useListingWizard() {
       }
     }
 
+    try { sessionStorage.removeItem(DRAFT_STORAGE); } catch { /* Storage may be unavailable. */ }
     dispatch({ type: "reset" });
   }, [state.images]);
 

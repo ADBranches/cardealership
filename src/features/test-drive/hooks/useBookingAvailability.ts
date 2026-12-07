@@ -4,12 +4,13 @@ import type { AvailabilityState } from "../types/availability.types";
 
 const IDLE_STATE: AvailabilityState = { status: "idle", result: null };
 
-export function useBookingAvailability(vehicleId: string, date: string) {
+export function useBookingAvailability(vehicleId: string, date: string, refreshKey = 0) {
   const [state, setState] = useState<AvailabilityState>(IDLE_STATE);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
     if (!vehicleId || !date) {
+      requestIdRef.current += 1;
       setState(IDLE_STATE);
       return;
     }
@@ -24,7 +25,7 @@ export function useBookingAvailability(vehicleId: string, date: string) {
     });
 
     return () => controller.abort();
-  }, [date, vehicleId]);
+  }, [date, vehicleId, refreshKey]);
 
   return state;
 }

@@ -89,7 +89,7 @@ export const createBulkCarImageUploadService = (
           fileName: file.originalname,
           mimeType: file.mimetype,
           size: file.size,
-          displayOrder: index,
+          displayOrder: file.displayOrder ?? index,
         });
 
         fileResults.push(

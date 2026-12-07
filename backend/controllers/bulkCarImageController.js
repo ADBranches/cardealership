@@ -56,6 +56,19 @@ export const parseClientFileIds = (request, fileCount) => {
   return normalizedValues;
 };
 
+export const parseDisplayOrders = (request, fileCount) => {
+  const raw = request.body?.displayOrders;
+  if (raw === undefined) return Array.from({ length: fileCount }, (_, i) => i);
+  let orders;
+  try { orders = JSON.parse(raw); } catch { orders = null; }
+  if (!Array.isArray(orders) || orders.length !== fileCount ||
+      orders.some((order) => !Number.isInteger(order) || order < 0 || order > 9) ||
+      new Set(orders).size !== orders.length) {
+    throw Object.assign(new Error("Invalid displayOrders array."), { code: BULK_IMAGE_UPLOAD_ERROR_CODES.FILE_REQUIRED });
+  }
+  return orders;
+};
+
 export const selectBulkUploadStatus = (summary) => {
   if (summary.uploaded === summary.received) {
     return BULK_IMAGE_UPLOAD_HTTP_STATUSES.COMPLETE_SUCCESS;
@@ -83,10 +96,12 @@ export const createBulkCarImageController = (service) => {
           request.files.length,
         );
 
+        const displayOrders = parseDisplayOrders(request, request.files.length);
         const files = request.files.map((file, index) =>
           Object.freeze({
             ...file,
             clientFileId: clientFileIds[index],
+            displayOrder: displayOrders[index],
           }),
         );
 

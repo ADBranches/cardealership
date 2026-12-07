@@ -72,6 +72,7 @@ export function listingWizardReducer(
           .map((image, index) => ({
             ...image,
             order: index,
+            imageType: index === 0 ? "primary" : "general",
           })),
         clientErrors: {
           ...state.clientErrors,

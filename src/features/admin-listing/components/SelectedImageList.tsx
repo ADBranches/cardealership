@@ -1,12 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type {
   ListingImageType,
   SelectedListingImage,
@@ -22,20 +14,10 @@ type SelectedImageListProps = {
   ) => void;
 };
 
-const IMAGE_TYPE_LABELS: Record<ListingImageType, string> = {
-  primary: "Primary",
-  general: "General",
-  front: "Front",
-  rear: "Rear",
-  interior: "Interior",
-  engine: "Engine",
-};
-
 export function SelectedImageList({
   images,
   onRemove,
   onMove,
-  onImageTypeChange,
 }: SelectedImageListProps) {
   if (images.length === 0) {
     return (
@@ -48,8 +30,6 @@ export function SelectedImageList({
   return (
     <ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {images.map((image, index) => {
-        const typeInputId = "listing-image-type-" + image.id;
-
         return (
           <li
             key={image.id}
@@ -75,26 +55,9 @@ export function SelectedImageList({
               </div>
             </div>
 
-            <div className="mt-4 space-y-2">
-              <Label htmlFor={typeInputId}>Image type</Label>
-              <Select
-                value={image.imageType}
-                onValueChange={(value) =>
-                  onImageTypeChange(image.id, value as ListingImageType)
-                }
-              >
-                <SelectTrigger id={typeInputId}>
-                  <SelectValue placeholder="Choose image type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(IMAGE_TYPE_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <p className="mt-4 text-sm text-muted-foreground">
+              {index === 0 ? "Primary photo" : "Gallery photo"} — determined by upload order.
+            </p>
 
             <div className="mt-4 flex flex-wrap gap-2">
               <Button

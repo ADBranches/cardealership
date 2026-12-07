@@ -73,12 +73,15 @@ function getVehicleStatus(vehicle: AdminVehicle): VehicleStatus {
     vehicle.status === "Available" ||
     vehicle.status === "Pending Test Drive" ||
     vehicle.status === "Reserved" ||
-    vehicle.status === "Sold"
+    vehicle.status === "Sold" ||
+    vehicle.status === "Pending" ||
+    vehicle.status === "Rejected" ||
+    vehicle.status === "Unknown"
   ) {
     return vehicle.status;
   }
 
-  return "Available";
+  return "Unknown";
 }
 
 function getStatusBadgeClass(status: VehicleStatus) {
@@ -128,13 +131,11 @@ function mapApiCarToAdminVehicle(car: ApiCar): AdminVehicle {
       ? null
       : Number(car.mileage);
 
-  const status: AdminVehicle["status"] =
-    car.status === "Available" ||
-    car.status === "Pending Test Drive" ||
-    car.status === "Reserved" ||
-    car.status === "Sold"
-      ? car.status
-      : "Available";
+  const statusMap: Record<string, NonNullable<AdminVehicle["status"]>> = {
+    available: "Available", "pending test drive": "Pending Test Drive",
+    reserved: "Reserved", sold: "Sold", pending: "Pending", rejected: "Rejected",
+  };
+  const status: AdminVehicle["status"] = statusMap[(car.status ?? "").toLowerCase()] ?? "Unknown";
 
   return {
     id: Number(car.id),
@@ -193,6 +194,7 @@ export function AdminListingsTable() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [deleteError, setDeleteError] = useState("");
+  const [editError, setEditError] = useState("");
 
   const loadInventory = useCallback(async () => {
     if (!accessToken) {
@@ -206,22 +208,17 @@ export function AdminListingsTable() {
     setLoadError("");
 
     try {
-      const response = await authenticatedApiRequest("/api/cars", accessToken, {
-        method: "GET",
-      });
-
-      const payload = await readApiPayload(response);
-
-      if (!response.ok) {
-        throw new Error(
-          payload?.error?.message ??
-            payload?.message ??
-            `Unable to load inventory. Server returned ${response.status}.`,
-        );
+      const cars: ApiCar[] = [];
+      for (let offset = 0; offset <= 1000000; offset += 100) {
+        const response = await authenticatedApiRequest(`/api/admin/cars?limit=100&offset=${offset}`, accessToken, { method: "GET" });
+        const payload = await readApiPayload(response);
+        if (!response.ok) {
+          throw new Error(payload?.error?.message ?? payload?.message ?? `Inventory load failed (HTTP ${response.status}).`);
+        }
+        const page = Array.isArray(payload?.cars) ? payload.cars : [];
+        cars.push(...page);
+        if (page.length < 100) break;
       }
-
-      const cars = Array.isArray(payload?.cars) ? payload.cars : [];
-
       setListings(cars.map(mapApiCarToAdminVehicle));
     } catch (error) {
       setListings([]);
@@ -250,6 +247,7 @@ export function AdminListingsTable() {
     }
 
     setIsSaving(true);
+    setEditError("");
 
     try {
       const response = await authenticatedApiRequest(
@@ -277,6 +275,8 @@ export function AdminListingsTable() {
       setVehicleToEdit(null);
 
       await loadInventory();
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : "Unable to update vehicle.");
     } finally {
       setIsSaving(false);
     }
@@ -372,6 +372,7 @@ export function AdminListingsTable() {
 
   return (
     <>
+      {editError && <p role="alert" className="mb-4 text-sm text-destructive">{editError}</p>}
       <div className="mb-4 flex items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
           {listings.length} vehicle

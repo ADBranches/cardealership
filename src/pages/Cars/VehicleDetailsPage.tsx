@@ -4,6 +4,7 @@ import { Button } from "../../components/ui/button";
 import { Footer } from "../../app/components/Footer/Footer";
 import { Navbar } from "../../app/components/Navbar/Navbar";
 import { FinancingQuoteFlow } from "../../features/financing/components/FinancingQuoteFlow";
+import { TestDriveScheduler } from "../../features/test-drive/components/TestDriveScheduler";
 import { getCarById } from "../../features/cars/services/carsService";
 import type { Vehicle } from "../../features/cars/types";
 import { CurrencySelector } from "../../features/currency/CurrencySelector";
@@ -129,6 +130,9 @@ export function VehicleDetailsPage() {
                 "Contact Panda Motors for the complete vehicle specification."}
             </p>
           </div>
+        </section>
+        <section aria-label="Test drive booking for this vehicle">
+          <TestDriveScheduler vehicles={[{ id: car.id, name: car.name, make: car.make, model: car.model, year: car.year }]} />
         </section>
         <FinancingQuoteFlow vehicle={car} />
       </main>

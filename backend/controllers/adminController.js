@@ -7,6 +7,39 @@ const numericFields = (row, fields) => Object.fromEntries(
   Object.entries(row).map(([key, value]) => [key, fields.includes(key) ? Number(value ?? 0) : value])
 );
 
+// TSK-031: admin inventory must include unpublished records and not inherit
+// the public search visibility filter or default 20-record page.
+export const listAdminCars = async (req, res) => {
+  const limit = Number(req.query.limit ?? 100);
+  const offset = Number(req.query.offset ?? 0);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+      !Number.isSafeInteger(offset) || offset < 0 || offset > 1000000) {
+    return res.status(400).json({ success: false, message: 'Invalid pagination.' });
+  }
+  try {
+    const result = await db.query(`
+      SELECT c.*, cs.power, cs.engine, cs.drive,
+        (SELECT ci.image_url FROM car_images ci WHERE ci.car_id=c.id
+         ORDER BY (ci.image_type='primary') DESC, ci.id ASC LIMIT 1) AS primary_image,
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('id', ci.id, 'url', ci.image_url, 'type', ci.image_type) ORDER BY ci.id)
+          FROM car_images ci WHERE ci.car_id=c.id), '[]'::jsonb) AS images,
+        COUNT(*) OVER() AS total_records
+      FROM cars c LEFT JOIN car_specs cs ON cs.car_id=c.id
+      ORDER BY c.id DESC LIMIT $1 OFFSET $2
+    `, [limit, offset]);
+    // A page beyond the last row still needs an accurate total.
+    const total = result.rows.length ? Number(result.rows[0].total_records) :
+      Number((await db.query('SELECT COUNT(*) AS total FROM cars')).rows[0].total);
+    return res.json({ success: true, cars: result.rows.map(row => {
+      const { total_records, ...car } = row;
+      return mapCarRow(car);
+    }), meta: { total, limit, offset, returned: result.rows.length } });
+  } catch (error) {
+    console.error('listAdminCars failed:', error.code || 'ADMIN_FAILURE');
+    return res.status(500).json({ success: false, message: 'Unable to load inventory.' });
+  }
+};
+
 // ============================================
 // GET ADMIN STATS
 // ============================================

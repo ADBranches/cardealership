@@ -3,8 +3,9 @@ import type { AvailabilityResult } from "../types/availability.types";
 import { buildAvailabilityResult } from "../utils/availability";
 import { isValidBookingDate, normalizeBookingDate } from "../utils/bookingDate";
 import { loadMockAvailability } from "./availabilityMockApi";
+import { AVAILABLE_TEST_DRIVE_TIMES } from "./testDriveService";
 
-export const AVAILABILITY_ENDPOINT = "/api/bookings/check-availability";
+export const AVAILABILITY_ENDPOINT = "/api/bookings/available-slots";
 
 type AvailabilityOptions = {
   mockMode?: boolean;
@@ -15,9 +16,10 @@ type AvailabilityOptions = {
 
 type RawAvailability = {
   success?: boolean;
-  car_id?: string | number;
+  carId?: string | number;
   date?: string;
   availableSlots?: string[];
+  bookedSlots?: string[];
   allSlots?: string[];
   message?: string;
 };
@@ -37,8 +39,7 @@ export async function loadBookingAvailability(vehicleId: string, dateValue: stri
       return await loadMockAvailability(vehicleId.trim(), date, options.signal);
     }
 
-    const query = new URLSearchParams({ car_id: vehicleId.trim(), date });
-    const path = `${AVAILABILITY_ENDPOINT}?${query.toString()}`;
+    const path = `${AVAILABILITY_ENDPOINT}/${encodeURIComponent(vehicleId.trim())}/${encodeURIComponent(date)}`;
     const response = options.fetcher
       ? await options.fetcher(path, { signal: options.signal, headers: { Accept: "application/json" } })
       : await apiRequest(path, { signal: options.signal, headers: { Accept: "application/json" } });
@@ -48,14 +49,14 @@ export async function loadBookingAvailability(vehicleId: string, dateValue: stri
     if (!response.ok) return { success: false, code: "AVAILABILITY_FAILED", message: "Availability could not be loaded. Please try again." };
 
     const data = await response.json().catch(() => ({})) as RawAvailability;
-    if (!Array.isArray(data.allSlots) || !Array.isArray(data.availableSlots)) {
+    if (!Array.isArray(data.availableSlots) || !Array.isArray(data.bookedSlots)) {
       return { success: false, code: "AVAILABILITY_FAILED", message: "Availability could not be loaded. Please try again." };
     }
 
     return buildAvailabilityResult({
-      vehicleId: String(data.car_id ?? vehicleId),
+      vehicleId: String(data.carId ?? vehicleId),
       date: String(data.date ?? date),
-      allSlots: data.allSlots,
+      allSlots: [...AVAILABLE_TEST_DRIVE_TIMES],
       availableSlots: data.availableSlots,
       mock: false,
       message: data.message ?? "Availability loaded.",

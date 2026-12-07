@@ -56,13 +56,14 @@ export function AssetUploadStep({
 
   function createIdentifier(): string {
     identifierSequence.current += 1;
-    return "listing-image-" + identifierSequence.current;
+    return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID() : `listing-image-${Date.now()}-${identifierSequence.current}`;
   }
 
   function handleFileSelection(event: ChangeEvent<HTMLInputElement>) {
     const candidates = Array.from(event.target.files ?? []);
     const validation = validateImageSelection(images, candidates, {
-      maximumFiles,
+      maximumFiles: Math.min(maximumFiles, 10),
     });
 
     setSelectionIssues(validation.rejected);
@@ -106,17 +107,14 @@ export function AssetUploadStep({
   }
 
   function handleImageTypeChange(
-    imageId: string,
-    imageType: ListingImageType,
+    _imageId: string,
+    _imageType: ListingImageType,
   ) {
-    onImagesChange(
-      images.map((image) =>
-        image.id === imageId ? { ...image, imageType } : image,
-      ),
-    );
+    // Types other than primary/gallery cannot be persisted by the bulk API.
+    onImagesChange(normalizeSelectedImageOrder(images));
   }
 
-  const normalizedMaximumFiles = Math.max(0, Math.floor(maximumFiles));
+  const normalizedMaximumFiles = Math.min(10, Math.max(0, Math.floor(maximumFiles)));
   const atLimit = images.length >= normalizedMaximumFiles;
 
   return (
