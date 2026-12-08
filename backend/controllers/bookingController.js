@@ -2,7 +2,7 @@ import db from '../config/db.js';
 import { validateBookingRequest } from '../utils/validators.js';
 import * as availabilityService from '../services/availabilityService.js';
 
-export async function createBooking(req, res) {
+export async function createBookingWithDatabase(req, res, database) {
   try {
     const { car_id, booking_date, time_slot, notes } = req.body;
     const user_id = req.user.id;
@@ -12,7 +12,7 @@ export async function createBooking(req, res) {
       return res.status(400).json({ success: false, message: 'Validation failed', errors: validation.errors });
     }
 
-    const outcome = await db.withTransaction(async (tx) => {
+    const outcome = await database.withTransaction(async (tx) => {
       // Serialize booking-limit and same-user/day checks for this customer.
       const user = await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [user_id]);
       if (!user.rowCount) return { status: 401, body: { success: false, message: 'User not found' } };
@@ -22,7 +22,7 @@ export async function createBooking(req, res) {
       if (!car.rowCount) return { status: 404, body: { success: false, message: 'Car not found' } };
       const availability = await availabilityService.checkSlotAvailability(tx, car_id, booking_date, time_slot);
       if (!availability.available) {
-        return { status: 409, body: { success: false, message: 'This time slot is already booked', conflict: availability.conflict } };
+        return { status: 409, body: { success: false, message: 'This time slot is already booked' } };
       }
       const dup = await tx.query(
         `SELECT id FROM bookings WHERE user_id = $1 AND car_id = $2 AND booking_date = $3
@@ -44,6 +44,10 @@ export async function createBooking(req, res) {
     console.error('createBooking error:', err.code || 'BOOKING_FAILURE');
     res.status(500).json({ success: false, message: 'Server error' });
   }
+}
+
+export async function createBooking(req, res) {
+  return createBookingWithDatabase(req, res, db);
 }
 
 export async function getAvailableSlots(req, res) {
