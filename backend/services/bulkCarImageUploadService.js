@@ -122,11 +122,12 @@ export const createBulkCarImageUploadService = (
             mimeType: file.mimetype,
             size: file.size,
             error: {
-              code:
-                storedImage ? BULK_IMAGE_UPLOAD_ERROR_CODES.PERSISTENCE_FAILED : (error.code || BULK_IMAGE_UPLOAD_ERROR_CODES.STORAGE_FAILED),
-              message:
-                error.message ||
-                "The image could not be uploaded.",
+              code: storedImage
+                ? BULK_IMAGE_UPLOAD_ERROR_CODES.PERSISTENCE_FAILED
+                : BULK_IMAGE_UPLOAD_ERROR_CODES.STORAGE_FAILED,
+              message: storedImage
+                ? "The image could not be saved. Please try again."
+                : "The image could not be stored. Please try again.",
             },
           }),
         );
