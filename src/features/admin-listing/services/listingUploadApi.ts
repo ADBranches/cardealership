@@ -38,6 +38,13 @@ class LiveListingUploadService implements ListingUploadService {
         return { success: false, code: "UPLOAD_FAILED", message: payload?.error?.message ?? `Upload failed (HTTP ${response.status}).`, items: [] };
       }
       const byId = new Map(payload.files.map((file) => [file.clientFileId, file]));
+      if (payload.files.length !== sorted.length || byId.size !== sorted.length || sorted.some((image) => {
+        const item = byId.get(image.id);
+        return !item || !["uploaded", "failed", "rejected"].includes(item.status ?? "") ||
+          (item.status === "uploaded" ? typeof item.url !== "string" || !item.url : Boolean(item.url));
+      })) {
+        return { success: false, code: "UPLOAD_FAILED", message: "The upload result is incomplete. Check Manage Inventory before retrying.", items: [] };
+      }
       const items: ListingUploadItemResult[] = sorted.map((image) => {
         const result = byId.get(image.id);
         return { imageId: image.id, order: image.order, success: result?.status === "uploaded" && Boolean(result.url),

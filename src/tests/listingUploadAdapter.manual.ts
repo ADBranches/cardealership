@@ -32,3 +32,11 @@ if (!overLimit.success) assert.equal(overLimit.code, "VALIDATION_FAILED");
 const noToken = await service.uploadImages("", "123", images);
 assert.equal(noToken.success, false);
 console.log("TSK031_BULK_ADAPTER=PASS");
+
+const unknownResponse = createListingUploadService({ request: async () => new Response(JSON.stringify({files:[{clientFileId:"first",status:"uploaded",url:"https://example.invalid/one.webp"}]}),{status:207}) });
+const unknown = await unknownResponse.uploadImages("synthetic-token","123",images);
+assert.equal(unknown.success,false);
+assert.deepEqual(unknown.items,[]);
+const duplicateResponse = createListingUploadService({ request: async () => new Response(JSON.stringify({files:[{clientFileId:"first",status:"uploaded",url:"https://example.invalid/one.webp"},{clientFileId:"first",status:"failed"}]}),{status:207}) });
+assert.deepEqual((await duplicateResponse.uploadImages("synthetic-token","123",images)).items,[]);
+console.log("TSK031_AMBIGUOUS_UPLOAD_RESPONSE=PASS");
